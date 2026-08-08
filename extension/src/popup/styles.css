@@ -1,0 +1,541 @@
+/* ============================================================
+   Agent Bridge popup — kiln 设计系统
+   token 值取自 kiln tokens/{colors,typography,elevation,spacing,radius}.css，
+   保持原 token 名以便日后与设计系统对齐。
+   ============================================================ */
+
+:root {
+  /* ---- Palette ---- */
+  --palette-white: #ffffff;
+  --palette-clay: #b6533c;
+  --palette-canvas: #fbfaf8;
+  --palette-surface: #f1eee9;
+  --palette-line: #d8d3cc;
+  --palette-ink: #2f2f2f;
+  --palette-teal: #3e8c7d;
+  --palette-peacock: #2e6e79;
+  --palette-amber: #be7c32;
+
+  --palette-muted-ink: color-mix(in srgb, var(--palette-ink) 68%, var(--palette-line));
+
+  /* ---- Semantic surfaces ---- */
+  --background: var(--palette-canvas);
+  --foreground: var(--palette-ink);
+  --card: var(--palette-white);
+  --muted: var(--palette-surface);
+  --muted-foreground: var(--palette-muted-ink);
+
+  --primary: var(--palette-clay);
+  --primary-foreground: var(--palette-white);
+
+  --solid: var(--palette-ink);
+  --solid-hover: color-mix(in srgb, var(--palette-ink) 84%, var(--palette-clay));
+  --solid-foreground: var(--palette-white);
+
+  --border: #efece7;
+  --border-visible: var(--palette-line);
+  --input: #dcd7d0;
+  --ring: var(--palette-clay);
+
+  --success: var(--palette-teal);
+  --success-bg: color-mix(in srgb, var(--palette-teal) 12%, var(--palette-white));
+  --info: var(--palette-peacock);
+  --warning: var(--palette-amber);
+  --warning-bg: color-mix(in srgb, var(--palette-amber) 13%, var(--palette-white));
+  --destructive: var(--palette-clay);
+  --destructive-bg: color-mix(in srgb, var(--palette-clay) 11%, var(--palette-white));
+
+  --topbar: color-mix(in srgb, var(--palette-white) 82%, transparent);
+
+  /* ---- Typography ----
+     kiln 主字体是 Noto Sans SC webfont。扩展 popup 走的是它定义的
+     离线回退栈：MV3 的 CSP 不放行远程字体，而自托管一套完整 CJK 字重要十几 MB，
+     对一个弹窗不成比例。macOS 上 -apple-system 会解析成 PingFang SC。 */
+  --font-sans: -apple-system, "Helvetica Neue", Arial, "Noto Sans SC",
+    "Hiragino Sans GB", STHeiti, "Microsoft YaHei", "Microsoft JhengHei",
+    "Source Han Sans SC", "Noto Sans CJK SC", "Source Han Sans CN",
+    "Source Han Sans TC", "Noto Sans CJK TC", SimSun, sans-serif;
+  --font-mono: "SF Mono", ui-monospace, Menlo, Consolas, "Courier New", monospace;
+
+  --text-page-title: 15px;
+  --text-section-title: 14px;
+  --text-body: 13px;
+  --text-meta: 12px;
+  --text-tiny: 11px;
+
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+
+  --leading-tight: 1.25;
+  --leading-normal: 1.45;
+  --leading-relaxed: 1.6;
+
+  --font-feature-tabular: "tnum" 1, "lnum" 1;
+
+  /* ---- Spacing ---- */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+
+  --control-height: 36px;
+  --control-height-sm: 32px;
+
+  /* ---- Radius ---- */
+  --radius-control: 4px;
+  --radius-card: 6px;
+
+  /* ---- Elevation ---- */
+  --shadow-xs: 0 1px 2px rgba(54, 47, 42, 0.05);
+  --shadow-card: 0 2px 8px rgba(54, 47, 42, 0.06), 0 1px 2px rgba(54, 47, 42, 0.04);
+  --shadow-input: 0 1px 2px rgba(54, 47, 42, 0.04), inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  --shadow-primary-focus:
+    0 0 0 1px color-mix(in srgb, var(--primary) 18%, transparent),
+    0 10px 24px color-mix(in srgb, var(--foreground) 8%, transparent);
+  --shadow-topbar: 0 1px 0 rgba(255, 255, 255, 0.72);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+/* popup 的宽度由根元素决定，所以 380 定在 html 上。
+   overflow 必须显式声明：只要根元素是 visible，body 的 overflow 就会按 CSS 规范
+   传播到 viewport，body 上的 overflow-y 形同虚设，滚动条归 viewport 所有、
+   不占 html 的内容区，body 随即横向溢出 8px 把窗口撑宽。 */
+html {
+  width: 380px;
+  overflow: hidden;
+  /* 滚动挪进 body 之后，根元素才敢裁剪 —— 圆角不会再截断内容 */
+  border-radius: 12px;
+  background: var(--background);
+}
+
+/* 滚动必须发生在 body 而不是根元素上。
+   根元素的 overflow 会传播到 viewport，滚动条归 viewport 所有、不占 html 的内容区，
+   于是 html 仍按 380 排版并横向溢出，Chrome 把窗口撑宽，右侧多出一条空带。
+   让 body 自己当滚动容器（max-height 取 Chrome popup 的 600px 上限），
+   滚动条就落在 body 内部，两侧留白才对称。 */
+body {
+  margin: 0;
+  max-height: 600px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  font-size: var(--text-body);
+  line-height: var(--leading-normal);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* 细滚动条 + 透明轨道：默认那条 15px 的占位滚动条在窄 popup 里会读成一条空白带 */
+body::-webkit-scrollbar {
+  width: 8px;
+}
+
+body::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+body::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--muted-foreground) 30%, transparent);
+}
+
+body::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in srgb, var(--muted-foreground) 50%, transparent);
+}
+
+/* ============================== 骨架 ============================== */
+
+.app {
+  display: flex;
+  flex-direction: column;
+}
+
+.app--loading {
+  padding: var(--space-6) var(--space-4);
+  color: var(--muted-foreground);
+  font-size: var(--text-meta);
+}
+
+/* 顶栏：半透明白 + 背景模糊 + 1px 底缝 + 白色顶高光 */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  background: var(--topbar);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--border);
+  box-shadow: var(--shadow-topbar);
+}
+
+.topbar h1 {
+  margin: 0;
+  font-size: var(--text-page-title);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-tight);
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4) var(--space-4);
+}
+
+/* 白卡片浮在近白衬底上，靠阴影分离而非边框 */
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  background: var(--card);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+}
+
+.card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.card__title {
+  margin: 0;
+  font-size: var(--text-section-title);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-tight);
+}
+
+/* ============================== 徽章 ============================== */
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  height: 20px;
+  padding: 0 6px;
+  border-radius: var(--radius-control);
+  font-size: var(--text-tiny);
+  font-weight: var(--weight-medium);
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.badge__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.badge--success {
+  background: var(--success-bg);
+  color: var(--success);
+}
+
+.badge--warning {
+  background: var(--warning-bg);
+  color: var(--warning);
+}
+
+.badge--danger {
+  background: var(--destructive-bg);
+  color: var(--destructive);
+}
+
+.badge--neutral {
+  background: var(--muted);
+  color: var(--muted-foreground);
+}
+
+.badge--count {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: var(--font-feature-tabular);
+}
+
+/* ============================== 控件 ============================== */
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.field__label {
+  font-size: var(--text-meta);
+  font-weight: var(--weight-medium);
+  color: var(--muted-foreground);
+}
+
+.field__row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.input {
+  flex: 1;
+  min-width: 0;
+  height: var(--control-height);
+  padding: 0 10px;
+  border: 1px solid var(--input);
+  border-radius: var(--radius-control);
+  background: var(--card);
+  box-shadow: var(--shadow-input);
+  color: var(--foreground);
+  font-family: var(--font-mono);
+  font-size: var(--text-meta);
+  font-variant-numeric: tabular-nums;
+  transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.input::placeholder {
+  color: color-mix(in srgb, var(--muted-foreground) 70%, transparent);
+}
+
+.input:hover {
+  border-color: color-mix(in srgb, var(--foreground) 25%, transparent);
+}
+
+.input:focus-visible {
+  outline: none;
+  border-color: color-mix(in srgb, var(--primary) 70%, transparent);
+  box-shadow: var(--shadow-primary-focus);
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--control-height);
+  padding: 0 12px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  font-family: inherit;
+  font-size: var(--text-body);
+  font-weight: var(--weight-medium);
+  line-height: var(--leading-tight);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.btn:focus-visible {
+  outline: none;
+  box-shadow: var(--shadow-primary-focus);
+}
+
+.btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* 关键动作：整个面板同一时刻只有一个陶土红填充 */
+.btn--primary {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+
+.btn--primary:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--primary) 90%, black);
+}
+
+/* 普通实心命令走墨黑，把陶土红留给关键动作与状态 */
+.btn--solid {
+  background: var(--solid);
+  color: var(--solid-foreground);
+}
+
+.btn--solid:hover:not(:disabled) {
+  background: var(--solid-hover);
+}
+
+/* 次级动作：静息态就必须看得见，不能靠 hover 才浮现 */
+.btn--outline {
+  background: var(--card);
+  border-color: color-mix(in srgb, var(--border-visible) 80%, transparent);
+  color: var(--foreground);
+}
+
+.btn--outline:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--foreground) 25%, transparent);
+  background: color-mix(in srgb, var(--muted) 40%, var(--card));
+}
+
+.btn--block {
+  width: 100%;
+}
+
+/* 过于次要、不值得占一个按钮的动作，用真正的文字链接 */
+.link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted-foreground);
+  font-family: inherit;
+  font-size: var(--text-meta);
+  cursor: pointer;
+  transition: color 140ms ease;
+}
+
+.link:hover:not(:disabled) {
+  color: var(--foreground);
+}
+
+.link:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--text-meta);
+  color: var(--muted-foreground);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.check input {
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  accent-color: var(--primary);
+  cursor: pointer;
+}
+
+/* ============================== 连接卡片 ============================== */
+
+.conn__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+/* 状态说明：一行人话，说明当前处境和下一步 */
+.hint {
+  margin: 0;
+  font-size: var(--text-meta);
+  line-height: var(--leading-relaxed);
+  color: var(--muted-foreground);
+}
+
+.hint--danger {
+  color: var(--destructive);
+}
+
+.hint code {
+  font-family: var(--font-mono);
+  font-size: var(--text-tiny);
+}
+
+/* ============================== 标签页列表 ============================== */
+
+.tabs {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tabs li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 7px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.tabs li:first-child {
+  padding-top: 0;
+}
+
+/* 这是卡片内的短列表，不是数据表：末行再画一条线只会和卡片内边距挤出一条孤立的横线 */
+.tabs li:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.tabs__title {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tabs__id {
+  color: var(--muted-foreground);
+  font-family: var(--font-mono);
+  font-size: var(--text-tiny);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ============================== 日志 ============================== */
+
+.log {
+  height: 132px;
+  overflow-y: auto;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--border);
+}
+
+.log li {
+  display: flex;
+  gap: var(--space-2);
+  padding: 4px 0;
+  font-size: var(--text-tiny);
+  line-height: var(--leading-normal);
+}
+
+.log time {
+  flex: none;
+  color: var(--muted-foreground);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.log__msg {
+  flex: 1;
+  min-width: 0;
+  word-break: break-word;
+}
+
+.log li.warn .log__msg {
+  color: var(--warning);
+}
+
+.log li.error .log__msg {
+  color: var(--destructive);
+}
+
+/* ============================== 空状态 ============================== */
+
+.empty {
+  margin: 0;
+  padding: var(--space-3) 0;
+  color: var(--muted-foreground);
+  font-size: var(--text-meta);
+  line-height: var(--leading-relaxed);
+}
+
+.log .empty {
+  padding-top: var(--space-2);
+}

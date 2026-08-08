@@ -1,0 +1,33 @@
+{
+  "name": "agent-bridge-extension",
+  "private": true,
+  "version": "0.5.13",
+  "description": "让本地 agent 通过 MCP 遥控浏览器里已登录的 ChatGPT 会话",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "npm run icons && tsc -b && vite build",
+    "icons": "node scripts/generate-icons.mjs",
+    "typecheck": "tsc -b",
+    "lint": "oxlint",
+    "preview:popup": "node scripts/preview-popup.mjs",
+    "test": "node --import ./scripts/register-ts-loader.mjs --test scripts/test-background.mjs scripts/test-serialize.mjs scripts/test-state.mjs",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "react": "^19.2.8",
+    "react-dom": "^19.2.8"
+  },
+  "devDependencies": {
+    "@crxjs/vite-plugin": "^2.7.1",
+    "@types/chrome": "^0.2.5",
+    "@types/node": "^24.13.3",
+    "@types/react": "^19.2.17",
+    "@types/react-dom": "^19.2.3",
+    "@vitejs/plugin-react": "^6.0.4",
+    "jsdom": "^30.0.1",
+    "oxlint": "^1.75.0",
+    "typescript": "~6.0.2",
+    "vite": "^8.2.0"
+  }
+}

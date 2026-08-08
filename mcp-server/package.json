@@ -1,0 +1,22 @@
+{
+  "name": "agent-bridge-mcp",
+  "version": "0.5.13",
+  "private": true,
+  "description": "Agent Bridge 的 MCP server：把 agent 的工具调用转成浏览器扩展的页面操作",
+  "type": "module",
+  "main": "src/index.ts",
+  "scripts": {
+    "start": "node src/index.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.30.0",
+    "ws": "^8.18.3",
+    "zod": "^4.4.3"
+  },
+  "devDependencies": {
+    "@types/node": "^24.13.3",
+    "@types/ws": "^8.18.1",
+    "typescript": "~6.0.2"
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "name": "agent-bridge",
+  "private": true,
+  "version": "0.5.13",
+  "description": "让本地 agent 通过 MCP 遥控浏览器里已登录的 ChatGPT Pro 会话",
+  "type": "module",
+  "scripts": {
+    "build": "npm --prefix extension run build",
+    "typecheck": "npm --prefix extension run typecheck && npm --prefix mcp-server run typecheck",
+    "lint": "npm --prefix extension run lint",
+    "test": "npm --prefix extension test && npm run test:mcp",
+    "test:mcp": "node --test mcp-server/scripts/test-tools.mjs && node mcp-server/scripts/smoke-test.mjs",
+    "bump": "node scripts/bump-version.mjs",
+    "version:check": "node scripts/bump-version.mjs --check",
+    "check:live": "node mcp-server/scripts/live-check.mjs",
+    "mcp": "node mcp-server/src/index.ts",
+    "preview:popup": "node extension/scripts/preview-popup.mjs"
+  }
+}

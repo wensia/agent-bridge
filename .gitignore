@@ -1,0 +1,19 @@
+node_modules
+dist
+*.local
+.DS_Store
+
+# 由 npm run icons 生成
+extension/public/icons/*.png
+
+# 工具产生的临时目录
+.playwright-mcp/
+
+# 内部审查与工程过程文档。
+# 这些文件精确到「文件:行号 + 可复现的事件时序」地描述了尚未修复的缺陷，而本项目持有的
+# 配对码等价于可驱动已登录浏览器的凭据——公开它们等于同时发布一份绕过安全边界的路线图。
+# 缺陷修完之后可以按需单独发布。
+docs/review-*.md
+docs/field-report-and-fix-plan.md
+docs/patches/
+docs/tasks/
